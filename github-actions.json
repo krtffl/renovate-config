@@ -8,39 +8,79 @@
     "org preset has to produce SHA-pinned refs or that repo's own CI rejects the PR.",
     "Reusable workflows called with `uses: ./.github/workflows/...` are local and are not touched."
   ],
-  "extends": ["helpers:pinGitHubActionDigests"],
+  "extends": [
+    "helpers:pinGitHubActionDigests"
+  ],
   "packageRules": [
     {
-      "matchManagers": ["github-actions"],
-      "addLabels": ["github-actions"],
+      "matchManagers": [
+        "github-actions"
+      ],
+      "addLabels": [
+        "github-actions"
+      ],
       "semanticCommitType": "ci"
     },
     {
       "description": "Digest-only refreshes are mechanical — one PR for all of them.",
-      "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["digest", "pinDigest", "pin"],
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "digest",
+        "pinDigest",
+        "pin"
+      ],
       "groupName": "github actions digests",
       "groupSlug": "gha-digests"
     },
     {
       "description": "Non-major action version bumps share a PR with each other but not with the digest refreshes.",
-      "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["minor", "patch"],
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
       "groupName": "github actions",
       "groupSlug": "gha-non-major"
     },
     {
       "description": "Action majors (actions/checkout v5 to v6, setup-node v6 to v7 …) change inputs and Node runtimes — always reviewed.",
-      "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["major"],
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
       "groupName": null,
-      "addLabels": ["major"]
+      "addLabels": [
+        "major"
+      ]
     },
     {
       "description": "The Rust toolchain pinned via dtolnay/rust-toolchain@1.94 is a compiler version, not an action release. Moving it changes the MSRV, which fontes-antiquae asserts on.",
-      "matchManagers": ["github-actions"],
-      "matchDepNames": ["dtolnay/rust-toolchain"],
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepNames": [
+        "dtolnay/rust-toolchain"
+      ],
       "enabled": false
+    },
+    {
+      "description": "Scanner images pinned in workflows travel with the other workflow updates.",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "addLabels": [
+        "github-actions"
+      ],
+      "semanticCommitType": "ci"
     }
   ],
   "github-actions": {
@@ -65,12 +105,33 @@
           "stays in the `cloudflare toolchain` group — nor any other input of any other action.",
           "Verified against renovate 44.127.0 on a copy of krtffl.dev's two workflows."
         ],
-        "matchDepNames": ["wrangler"],
+        "matchDepNames": [
+          "wrangler"
+        ],
         "automerge": false,
-        "schedule": ["* 4-7 1-7 * 1"],
+        "schedule": [
+          "* 4-7 1-7 * 1"
+        ],
         "groupName": "wrangler workflow pin",
         "groupSlug": "wrangler-workflow-pin"
       }
     ]
-  }
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": [
+        "Container images run from a workflow `run:` step (`docker run \"$IMAGE\"`), pinned as tag+digest in an env var",
+        "under a `# renovate: datasource=docker depName=<image>` comment. The site repos' security.yml uses this for gitleaks and",
+        "osv-scanner because their CI rejects any `uses:` not pinned to a 40-hex commit SHA, which rules out `uses: docker://`.",
+        "Not automerged in any tier: no tier rule matches manager custom.regex."
+      ],
+      "managerFilePatterns": [
+        "/(^|/)\\.github/workflows/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "#\\s*renovate:\\s*datasource=(?<datasource>docker)\\s+depName=(?<depName>\\S+)\\s*\\n\\s*[A-Za-z_][A-Za-z0-9_]*:\\s*['\"]?[^\\s'\"@]+:(?<currentValue>[^\\s'\"@]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ]
+    }
+  ]
 }
