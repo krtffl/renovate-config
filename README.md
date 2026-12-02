@@ -25,6 +25,13 @@ Validated against Renovate `44.12.0` (`renovate-config-validator --strict`) and 
 The manager fragments are extended by `default.json`, so a repo never references them directly.
 A Go-only repo still loads `npm.json`; its rules simply never match.
 
+## Beyond Renovate
+
+- [`docs/security-scanning.md`](docs/security-scanning.md): the self-run secret, dependency and code
+  scanning workflow shared by the site repos (canonical files in `security/`).
+- [`docs/baselines/`](docs/baselines/): dated snapshots of alerts and stuck PRs across the site repos.
+  Add a new file per audit; never edit an old one.
+
 ## What each repo gets
 
 ```json
