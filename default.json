@@ -20,9 +20,11 @@
   "timezone": "Europe/Madrid",
   "schedule": ["* 4-7 * * 1"],
 
-  "dependencyDashboard": true,
-  "dependencyDashboardTitle": "Dependency Dashboard",
-  "dependencyDashboardOSVVulnerabilitySummary": "unresolved",
+  "dependencyDashboard": {
+    "enabled": true,
+    "title": "Dependency Dashboard",
+    "osvVulnerabilitySummary": "unresolved"
+  },
   "configMigration": true,
 
   "semanticCommits": "enabled",
