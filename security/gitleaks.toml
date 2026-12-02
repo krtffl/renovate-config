@@ -17,6 +17,16 @@ regexes = [
 [[allowlists]]
 description = "IndexNow key: public, served at /<key>.txt to prove site ownership."
 condition = "AND"
-paths = ['''(^|/)scripts/submit-indexnow\.mjs$''']
+paths = ['''(^|/)scripts/(seo/)?(submit-)?indexnow\.mjs$''']
 regexTarget = "line"
 regexes = ['''KEY\s*=\s*["'][0-9a-f]{32}["']''']
+
+[[allowlists]]
+description = "Content identifiers (translationKey, cross-reference keys, storageKey) whose value is a hyphenated slug, never a credential."
+regexTarget = "line"
+regexes = ['''(?i)\b[a-z_]*key\s*[:=]\s*['"]?[a-z0-9]+(?:-[a-z0-9]+){2,}['"]?[,;]?\s*$''']
+
+[[allowlists]]
+description = "Apiano (Appian of Alexandria) cited in prose: generic-api-key fires on the 'api' inside the name."
+regexTarget = "line"
+regexes = ['''(?i)\bapiano\b''']
