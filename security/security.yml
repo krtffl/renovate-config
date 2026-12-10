@@ -9,26 +9,33 @@
 # free, self-run scanners over paying (decision 2026-12-02). Dependabot alerts
 # stay on; OSV-Scanner here is a second, independent advisory feed.
 #
-# Three jobs, all read-only, no secrets used, nothing uploaded except:
+# ONE job, three scanners as steps, all read-only, no secrets used. Until
+# 2026-12-10 these were three jobs of ~20 s each; GitHub bills every job rounded
+# UP to a whole minute, so each run billed 3 minutes for ~1 minute of work
+# (965 billed minutes across the repos in 2026-12-01..10; baseline in
+# krtffl/renovate-config docs/security-scanning.md). Each scanner step still blocks on its own: the
+# later steps run even when an earlier one failed (`!cancelled()`), so one red
+# scanner never hides another's findings. Nothing is uploaded except:
 #   - OSV-Scanner sends package names + versions (never code) to api.osv.dev;
 #   - Semgrep downloads its public rule pack from semgrep.dev (--metrics=off,
 #     no code leaves the runner).
-# Every image is pinned to tag + digest. The two `docker run` images are run
-# from a step rather than `uses: docker://`, because each repo's CI rejects any
-# `uses:` not pinned to a 40-hex commit SHA (CI_SHA_PINS); Renovate keeps them
-# current through the `# renovate:` comments (custom manager in
-# krtffl/renovate-config github-actions.json). The semgrep job container is
-# tracked by Renovate's github-actions manager directly.
+# Every image is pinned to tag + digest and run from a `docker run` step rather
+# than `uses: docker://`, because each repo's CI rejects any `uses:` not pinned
+# to a 40-hex commit SHA (CI_SHA_PINS); Renovate keeps them current through the
+# `# renovate:` comments (custom manager in krtffl/renovate-config
+# github-actions.json).
 #
-# Cost: runs on pull requests, pushes to main and once a week. On a PR the
-# secret scan only reads the PR's own commits; the weekly run reads the full
-# history. Expect ~1-3 min per run.
+# Triggers: pull requests, once a week (full history) and by hand. There is NO
+# push-to-main trigger since 2026-12-10: a merged PR's commits were already
+# scanned on the PR, so the push scan repeated the same work. A commit that
+# reaches main without a PR (a bot's data refresh, a docs push) is covered by
+# the weekly full-history scan, at most seven days later.
 name: security
 
 on:
   pull_request:
-  push:
-    branches: [main]
+    # Draft PRs skip the scan; it runs once the PR is marked ready, before merge.
+    types: [opened, synchronize, reopened, ready_for_review]
   schedule:
     - cron: '41 5 * * 1'
   workflow_dispatch:
@@ -41,57 +48,49 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  secrets:
-    name: secrets · gitleaks
+  scan:
+    name: security · gitleaks · osv · semgrep
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      # PR: only the PR's commits. Push to main: only the pushed commits.
-      # Schedule / manual: every commit on every ref.
-      - name: gitleaks
+      # PR: only the PR's commits. Schedule / manual: every commit on every ref.
+      - name: secrets · gitleaks
         env:
           # renovate: datasource=docker depName=ghcr.io/gitleaks/gitleaks
           IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
-          RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || (github.event_name == 'push' && !startsWith(github.event.before, '0000000') && format('{0}..{1}', github.event.before, github.sha)) || '--all' }}
+          RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || '--all' }}
         run: |
           docker run --rm -v "$PWD:/repo" --entrypoint sh "$IMAGE" -c \
             'git config --global --add safe.directory /repo && exec gitleaks git /repo --config /repo/.gitleaks.toml --redact --no-banner --exit-code 1 --max-target-megabytes 2 --log-opts="$0"' "$RANGE"
 
-  deps:
-    name: deps · osv-scanner
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
       # Every lockfile in the repo, recursively. A repo with none (krtffl.dev is
       # Hugo) passes instead of failing.
-      - name: osv-scanner
+      - name: deps · osv-scanner
+        if: ${{ !cancelled() }}
         env:
           # renovate: datasource=docker depName=ghcr.io/google/osv-scanner
           IMAGE: ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
         run: docker run --rm -v "$PWD:/repo" "$IMAGE" scan source --recursive --allow-no-lockfiles /repo
 
-  code:
-    name: code · semgrep
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    container:
-      image: semgrep/semgrep:1.187.0@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
       # Two passes over the same public rule pack. The first lists every finding
-      # and never fails; the second fails the job on ERROR-severity findings only
-      # (e.g. shell injection in a workflow). WARNING-level audit rules such as
+      # and never fails; the second fails on ERROR-severity findings only (e.g.
+      # shell injection in a workflow). WARNING-level audit rules such as
       # detect-non-literal-regexp are worth reading, not worth a red check.
-      - name: semgrep (all findings, report only)
-        run: semgrep scan --config p/default --metrics=off --disable-version-check
-      - name: semgrep (ERROR severity blocks)
-        run: semgrep scan --config p/default --metrics=off --disable-version-check --severity ERROR --error --quiet
+      - name: code · semgrep
+        if: ${{ !cancelled() }}
+        env:
+          # renovate: datasource=docker depName=semgrep/semgrep
+          IMAGE: semgrep/semgrep:1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8
+        # The checkout belongs to the runner user and the image runs as root, so
+        # git would refuse the repo as "dubious ownership" and semgrep would fall
+        # back to walking no tracked files. safe.directory, as for gitleaks.
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src --entrypoint sh "$IMAGE" -c '
+            git config --global --add safe.directory /src &&
+            semgrep scan --config p/default --metrics=off --disable-version-check &&
+            semgrep scan --config p/default --metrics=off --disable-version-check --severity ERROR --error --quiet'
