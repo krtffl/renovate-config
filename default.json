@@ -4,7 +4,11 @@
     "krtffl org baseline. Every repo extends exactly this, or one of the tier presets that extends it.",
     "Validated against renovate-schema.json x-renovate-version 44.11.8.",
     "Ecosystem behaviour lives in the six manager fragments extended below; this file only holds",
-    "cross-cutting policy: cadence, commit style, grouping, rate limits, and the security fast lane."
+    "cross-cutting policy: cadence, commit style, grouping, rate limits, and the security fast lane.",
+    "updateNotScheduled false (2026-12-10): an open Renovate branch is only rebased or updated inside",
+    "its schedule window, not on every push to the base branch. Each rebase re-runs the repo's full CI;",
+    "Renovate branches billed 710 Actions minutes in 2026-12-01..10 while the 3,000-minute GitHub Pro",
+    "quota ran out in week one. Security PRs keep their own empty schedule and are unaffected."
   ],
   "extends": [
     "config:recommended",
@@ -19,6 +23,7 @@
 
   "timezone": "Europe/Madrid",
   "schedule": ["* 4-7 * * 1"],
+  "updateNotScheduled": false,
 
   "dependencyDashboard": {
     "enabled": true,

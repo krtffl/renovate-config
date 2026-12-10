@@ -14,11 +14,25 @@ allowlist entry gets it here, for everyone, with its reason.
 
 ## What runs
 
-| Job | Tool | Blocks on | When |
+One job, `security · gitleaks · osv · semgrep`, with one step per scanner. Every step runs even
+if an earlier one failed, and any red step turns the job red.
+
+| Step | Tool | Blocks on | When |
 | --- | --- | --- | --- |
-| `secrets · gitleaks` | gitleaks (default ruleset + `gitleaks.toml`) | any finding | PR (PR commits only), push to main (pushed commits), weekly Monday + manual (full history, all refs) |
+| `secrets · gitleaks` | gitleaks (default ruleset + `gitleaks.toml`) | any finding | PR (PR commits only), weekly Monday + manual (full history, all refs) |
 | `deps · osv-scanner` | OSV-Scanner, every lockfile, recursive | any known vulnerability | same triggers |
 | `code · semgrep` | Semgrep CE, `p/default` rule pack | ERROR-severity findings; everything else is listed, not blocking | same triggers |
+
+### Why one job and no push trigger (2026-12-10)
+
+GitHub bills each job rounded up to a whole minute. The three scanners were three jobs of ~20 s
+each, so every run billed 3 minutes, and the workflow ran twice per change (on the PR and again
+on the merge push). Measured 2026-12-01..10: 965 billed minutes for ~620 real ones, a quarter of
+the account's Actions usage while the GitHub Pro quota (3,000/month) ran out in the first week.
+Folding them into one job and dropping the push trigger keeps every scanner and every blocking
+rule, and cuts the cost to roughly a third. A commit that reaches `main` without a PR (a bot's
+data refresh, a docs push) is scanned by the weekly full-history run, at most seven days later.
+Baseline and the estate-wide plan: the project's `ci-minutes/2026-12-10-actions-minutes-baseline.md`.
 
 Data leaving the runner: OSV-Scanner sends package names and versions to `api.osv.dev`;
 Semgrep downloads its rule pack from `semgrep.dev` with `--metrics=off`. No source code leaves.
