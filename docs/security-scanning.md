@@ -32,7 +32,7 @@ the account's Actions usage while the GitHub Pro quota (3,000/month) ran out in 
 Folding them into one job and dropping the push trigger keeps every scanner and every blocking
 rule, and cuts the cost to roughly a third. A commit that reaches `main` without a PR (a bot's
 data refresh, a docs push) is scanned by the weekly full-history run, at most seven days later.
-Baseline and the estate-wide plan: the project's `ci-minutes/2026-12-10-actions-minutes-baseline.md`.
+Baseline and the estate-wide plan: [`baselines/2026-12-10-actions-minutes.md`](baselines/2026-12-10-actions-minutes.md).
 
 Data leaving the runner: OSV-Scanner sends package names and versions to `api.osv.dev`;
 Semgrep downloads its rule pack from `semgrep.dev` with `--metrics=off`. No source code leaves.
