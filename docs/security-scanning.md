@@ -42,8 +42,8 @@ Semgrep downloads its rule pack from `semgrep.dev` with `--metrics=off`. No sour
 - **No `uses: docker://`.** Every repo's CI rejects a `uses:` not pinned to a 40-hex commit SHA
   (`CI_SHA_PINS`), and an image digest is not one. gitleaks and OSV-Scanner run from a
   `docker run` step with a `tag@sha256:` image; the `# renovate:` comment above each is read by
-  the custom regex manager in `github-actions.json`. Semgrep runs as the job container, which
-  Renovate's github-actions manager tracks natively.
+  the custom regex manager in `github-actions.json`. Semgrep runs the
+  same way since 2026-12-10 (it was the job container before the three jobs became one).
 - **Two Semgrep passes.** `p/default` includes audit rules (e.g. `detect-non-literal-regexp`) that
   fire on build scripts over our own data. They are worth reading, not worth a red check.
 - **The allowlist only holds public-by-design values**: the Cloudflare Web Analytics beacon token,

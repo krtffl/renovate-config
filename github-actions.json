@@ -122,7 +122,7 @@
       "customType": "regex",
       "description": [
         "Container images run from a workflow `run:` step (`docker run \"$IMAGE\"`), pinned as tag+digest in an env var",
-        "under a `# renovate: datasource=docker depName=<image>` comment. The site repos' security.yml uses this for gitleaks and",
+        "under a `# renovate: datasource=docker depName=<image>` comment. The site repos' security.yml uses this for gitleaks, semgrep and",
         "osv-scanner because their CI rejects any `uses:` not pinned to a 40-hex commit SHA, which rules out `uses: docker://`.",
         "Not automerged in any tier: no tier rule matches manager custom.regex."
       ],

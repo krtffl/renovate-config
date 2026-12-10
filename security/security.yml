@@ -13,7 +13,7 @@
 # 2026-12-10 these were three jobs of ~20 s each; GitHub bills every job rounded
 # UP to a whole minute, so each run billed 3 minutes for ~1 minute of work
 # (965 billed minutes across the repos in 2026-12-01..10; baseline in
-# docs/security-scanning.md). Each scanner step still blocks on its own: the
+# krtffl/renovate-config docs/security-scanning.md). Each scanner step still blocks on its own: the
 # later steps run even when an earlier one failed (`!cancelled()`), so one red
 # scanner never hides another's findings. Nothing is uploaded except:
 #   - OSV-Scanner sends package names + versions (never code) to api.osv.dev;
@@ -34,6 +34,8 @@ name: security
 
 on:
   pull_request:
+    # Draft PRs skip the scan; it runs once the PR is marked ready, before merge.
+    types: [opened, synchronize, reopened, ready_for_review]
   schedule:
     - cron: '41 5 * * 1'
   workflow_dispatch:
@@ -48,6 +50,7 @@ concurrency:
 jobs:
   scan:
     name: security · gitleaks · osv · semgrep
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -83,8 +86,11 @@ jobs:
         env:
           # renovate: datasource=docker depName=semgrep/semgrep
           IMAGE: semgrep/semgrep:1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8
+        # The checkout belongs to the runner user and the image runs as root, so
+        # git would refuse the repo as "dubious ownership" and semgrep would fall
+        # back to walking no tracked files. safe.directory, as for gitleaks.
         run: |
-          docker run --rm -v "$PWD:/src" -w /src "$IMAGE" \
-            semgrep scan --config p/default --metrics=off --disable-version-check
-          docker run --rm -v "$PWD:/src" -w /src "$IMAGE" \
-            semgrep scan --config p/default --metrics=off --disable-version-check --severity ERROR --error --quiet
+          docker run --rm -v "$PWD:/src" -w /src --entrypoint sh "$IMAGE" -c '
+            git config --global --add safe.directory /src &&
+            semgrep scan --config p/default --metrics=off --disable-version-check &&
+            semgrep scan --config p/default --metrics=off --disable-version-check --severity ERROR --error --quiet'
