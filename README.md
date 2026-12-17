@@ -326,7 +326,7 @@ Preconditions, all three required:
 | `mojodojo` | `make format`, `make unit-test` | 6/6 pass |
 | `torrons` | `go build`, `go vet`, `go test ./...` | 3/3 pass |
 | `fontes-antiquae` | `cargo fmt`, `clippy -D warnings`, `cargo nextest`, `cargo-deny`, release build | 5/5 pass |
-| `didacperezescrich` | lint, `astro check`, build, tests (deploy runs on push only) | added 2026-08-14 (its ADR-0016) |
+| `didacperezescrich` | lint, `astro check`, build, tests; deploy runs on push only (Tier A since 2026-08-14, its ADR-0016) | ci pass; `security` ✗ `deps · osv-scanner`, red since ≥2026-12-09: nothing automerges there until that finding is fixed |
 
 **Tier A-narrow — `…:automerge-ci`** (build or lint gate, no tests, green today):
 
