@@ -44,7 +44,7 @@
       "object into a `force` key that overrides every packageRule (see default.json), and default.json",
       "sets automerge false in it. So the only lever is this object, and it applies to every security",
       "PR in the repo, overriding EVERY packageRule's automerge:false for security PRs: this file's",
-      "0.x-minor and docker rules, GitHub Actions alerts, a wrangler version pinned in a workflow, and",
+      "0.x-minor rule, GitHub Actions alerts, a wrangler version pinned in a workflow, and",
       "any per-repo rule such as didacperezescrich's hold on cloudflare/wrangler-action. That is the",
       "intended trade: a known CVE in production is the larger risk.",
       "The one brake that still holds is default.json's isVulnerabilityAlert + major rule: a fix that",

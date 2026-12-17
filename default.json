@@ -53,7 +53,9 @@
     "description": [
       "Fast lane. Renovate documents that vulnerabilityAlerts PRs ignore branchConcurrentLimit,",
       "commitHourlyLimit, prConcurrentLimit, prHourlyLimit and schedule, so these PRs jump the",
-      "Monday-only queue on their own. minimumReleaseAge is nulled so the 3-day quarantine that",
+      "Monday-only queue on their own. Read in the 45.39.2 source: branchConcurrentLimit (5) still",
+      "applies, counted separately for security branches, so at most 5 are open at once.",
+      "minimumReleaseAge is nulled so the 3-day quarantine that",
       "applies to routine updates does not delay a fix. Requires GitHub Dependabot alerts to be ON",
       "for the repo and the Renovate app to hold read access to Dependabot alerts."
     ],
