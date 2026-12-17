@@ -11,14 +11,14 @@
     "this preset is still only applied where CI exists.",
     "ignoreTests stays false. It must never be set in this org.",
     "Scope is deliberately narrow: patch, lockfile, digest, CI actions and dev-only dependencies.",
-    "Anything that can reach a user at runtime — a production minor, any major, any 0.x minor, and",
-    "every security fix — is left for a human.",
+    "Anything that can reach a user at runtime — a production minor, any major, any 0.x minor — is",
+    "left for a human. Security fixes are the exception and merge on green: see vulnerabilityAlerts.",
     "platformAutomerge is off on purpose. GitHub only offers its native auto-merge when a PR is not",
-    "already mergeable, which means at least one required status check or required review. Private",
-    "repos on this account cannot have branch protection or rulesets (the API returns 'Upgrade to",
-    "GitHub Pro'), and the public repos have none configured, so the native path would fail on every",
-    "PR and Renovate would fall back to merging itself anyway. Turn this back on per repo once a",
-    "ruleset requiring the CI check exists — which is free on the public repos."
+    "already mergeable, which means at least one required status check or required review. The",
+    "account is on GitHub Pro since 2026-12-02, but the only ruleset in use ('main: no force-push,",
+    "no deletion') requires no status check, so the native path would still",
+    "fail on every PR and Renovate would fall back to merging itself anyway. Turn this back on per",
+    "repo once a ruleset requiring the CI check exists."
   ],
   "extends": ["github>krtffl/renovate-config"],
 
@@ -35,8 +35,24 @@
   },
 
   "vulnerabilityAlerts": {
-    "description": "Security fixes are the one class where a wrong bump loops or breaks production quietly. Reviewed by hand, always.",
-    "automerge": false
+    "description": [
+      "Security fixes merge themselves once CI is green (web-blueprint STANDARDS §13; owner decision",
+      "2026-12-17, portfolio proposal decision 4). A security PR waiting for a human is a known",
+      "vulnerability in production for as long as the human is busy; this tier is only applied where",
+      "a real test gate exists, so green means the fix did not break the build or the tests.",
+      "This must be set HERE and not in a packageRule: Renovate stamps the whole vulnerabilityAlerts",
+      "object into a `force` key that overrides every packageRule (see default.json), and default.json",
+      "sets automerge false in it. So the only lever is this object, and it applies to every security",
+      "PR in the repo. The brakes that still hold, because they are not vulnerabilityAlerts keys:",
+      "a security fix that needs a MAJOR is opened as a draft (default.json's isVulnerabilityAlert",
+      "rule) and Renovate does not automerge a draft PR, so majors keep a human; docker images get no",
+      "security alerts from either feed, so the no-docker rule below is not bypassed in practice.",
+      "What it DOES override: the 0.x-minor rule below. A security fix inside a 0.x minor automerges;",
+      "that is the intended trade (a known CVE in production is the larger risk).",
+      "automergeSchedule is lifted so a fix does not wait for the weekday morning window."
+    ],
+    "automerge": true,
+    "automergeSchedule": ["at any time"]
   },
 
   "packageRules": [

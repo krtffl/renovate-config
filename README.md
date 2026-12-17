@@ -337,7 +337,12 @@ Preconditions, all three required:
 
 Scope in Tier A: patch updates, lockfile maintenance, CI action versions and digests, and dev-only
 npm/cargo dependencies. Scope in Tier A-narrow: CI actions and dev-only npm packages only.
-Excluded from both, always: majors, 0.x minors, every security fix, and **everything docker,
+Security fixes automerge on green in Tier A only (owner decision 2026-12-17, web-blueprint
+STANDARDS §13; mechanism and brakes in `automerge.json`'s `vulnerabilityAlerts`): a fix that
+needs a major is opened as a draft and waits for a human; a security fix inside a 0.x minor
+does automerge, because the forced `vulnerabilityAlerts` object overrides the 0.x rule. Tier
+A-narrow keeps every security fix for a human, because a build-only gate proves too little.
+Excluded from both for routine updates, always: majors, 0.x minors, and **everything docker,
 digests included** — no repo here builds its image on a `pull_request` (`mojodojo` and `casahouse`
 both gate `build-and-push` on the push/tag event), so a green PR says nothing about a new base layer.
 A wrangler version pinned in a workflow is excluded on the same grounds; see
