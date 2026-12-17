@@ -51,7 +51,7 @@ per repo. Lockfile refreshes run on the first Monday of the month, and so does a
 pinned in a workflow (see [Grouping](#wrangler-pinned-in-a-workflow)).
 
 Security fixes ignore all of that. Renovate documents that a `vulnerabilityAlerts` PR bypasses
-`branchConcurrentLimit`, `commitHourlyLimit`, `prConcurrentLimit`, `prHourlyLimit` and `schedule` —
+`commitHourlyLimit`, `prConcurrentLimit`, `prHourlyLimit` and `schedule` —
 they "skip the line". (Read in the 45.39.2 source: `branchConcurrentLimit` still applies, counted
 separately for security branches, so at most 5 security branches are open at once.) The org-wide 3-day release quarantine is also nulled for them, so a fix is not
 held back by the malware-detection delay that applies to routine bumps.
@@ -327,7 +327,7 @@ Preconditions, all three required:
 | `mojodojo` | `make format`, `make unit-test` | 6/6 pass |
 | `torrons` | `go build`, `go vet`, `go test ./...` | 3/3 pass |
 | `fontes-antiquae` | `cargo fmt`, `clippy -D warnings`, `cargo nextest`, `cargo-deny`, release build | 5/5 pass |
-| `didacperezescrich` | lint, `astro check`, build, tests; deploy runs on push only (Tier A since 2026-08-14, its ADR-0016) | ci pass; `security` ✗ `deps · osv-scanner`, red since ≥2026-12-09: nothing automerges there until that finding is fixed |
+| `didacperezescrich` | lint, `astro check`, build, tests; deploy runs on push only (Tier A since 2026-08-14, its ADR-0016) | ci pass; `security` ✗ `deps · osv-scanner`, red since 2026-12-07: nothing automerges there until that finding is fixed |
 
 **Tier A-narrow — `…:automerge-ci`** (build or lint gate, no tests, green today):
 

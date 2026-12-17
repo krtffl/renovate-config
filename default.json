@@ -51,8 +51,8 @@
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
     "description": [
-      "Fast lane. Renovate documents that vulnerabilityAlerts PRs ignore branchConcurrentLimit,",
-      "commitHourlyLimit, prConcurrentLimit, prHourlyLimit and schedule, so these PRs jump the",
+      "Fast lane. Renovate documents that vulnerabilityAlerts PRs ignore commitHourlyLimit,",
+      "prConcurrentLimit, prHourlyLimit and schedule, so these PRs jump the",
       "Monday-only queue on their own. Read in the 45.39.2 source: branchConcurrentLimit (5) still",
       "applies, counted separately for security branches, so at most 5 are open at once.",
       "minimumReleaseAge is nulled so the 3-day quarantine that",
