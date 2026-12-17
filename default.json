@@ -110,11 +110,19 @@
         "major+security -> draftPR true; patch/minor+security -> unchanged, prCreation immediate and",
         "minimumReleaseAge null; major non-security -> unchanged, dependencyDashboardApproval true.",
         "The documented alternative, $exists(vulnerabilityFixVersion), only fires on the GitHub",
-        "Dependabot path and would miss the osvVulnerabilityAlerts source this config also enables."
+        "Dependabot path and would miss the osvVulnerabilityAlerts source this config also enables.",
+        "Since 2026-12-17 this rule is the ONLY brake on security majors in Tier A (:automerge forces",
+        "vulnerabilityAlerts.automerge true). Renovate itself never checks draft status before merging:",
+        "GitHub refuses to merge a draft, so the PR waits, and marking it ready for review is the",
+        "approval — once CI is green the next Renovate run merges it. assignAutomerge keeps the",
+        "reviewer request: Renovate drops reviewers and assignees on an automerge PR unless it is set,",
+        "and it is not a vulnerabilityAlerts key, so force does not erase it. Last seen working on the",
+        "hosted app: casahouse #136 (i18next v26 [security], 2026-12-09) was opened as a draft."
       ],
       "matchJsonata": ["isVulnerabilityAlert = true"],
       "matchUpdateTypes": ["major"],
       "draftPR": true,
+      "assignAutomerge": true,
       "addLabels": ["security-major"],
       "reviewers": ["krtffl"]
     },

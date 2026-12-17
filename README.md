@@ -326,6 +326,7 @@ Preconditions, all three required:
 | `mojodojo` | `make format`, `make unit-test` | 6/6 pass |
 | `torrons` | `go build`, `go vet`, `go test ./...` | 3/3 pass |
 | `fontes-antiquae` | `cargo fmt`, `clippy -D warnings`, `cargo nextest`, `cargo-deny`, release build | 5/5 pass |
+| `didacperezescrich` | lint, `astro check`, build, tests (deploy runs on push only) | added 2026-08-14 (its ADR-0016) |
 
 **Tier A-narrow — `…:automerge-ci`** (build or lint gate, no tests, green today):
 
@@ -338,10 +339,13 @@ Preconditions, all three required:
 Scope in Tier A: patch updates, lockfile maintenance, CI action versions and digests, and dev-only
 npm/cargo dependencies. Scope in Tier A-narrow: CI actions and dev-only npm packages only.
 Security fixes automerge on green in Tier A only (owner decision 2026-12-17, web-blueprint
-STANDARDS §13; mechanism and brakes in `automerge.json`'s `vulnerabilityAlerts`): a fix that
-needs a major is opened as a draft and waits for a human; a security fix inside a 0.x minor
-does automerge, because the forced `vulnerabilityAlerts` object overrides the 0.x rule. Tier
-A-narrow keeps every security fix for a human, because a build-only gate proves too little.
+STANDARDS §13; mechanism in `automerge.json`'s `vulnerabilityAlerts`). The forced
+`vulnerabilityAlerts` object overrides every `automerge: false` packageRule for security PRs (0.x
+minors, docker, Actions, workflow-pinned wrangler, per-repo holds such as didacperezescrich's
+`cloudflare/wrangler-action`). The one brake left: a fix that needs a major is opened as a
+**draft** with a review request. GitHub refuses to merge a draft; marking it ready for review is
+the approval, and the next Renovate run merges it once green, so review before un-drafting.
+Tier A-narrow keeps every security fix for a human, because a build-only gate proves too little.
 Excluded from both for routine updates, always: majors, 0.x minors, and **everything docker,
 digests included** — no repo here builds its image on a `pull_request` (`mojodojo` and `casahouse`
 both gate `build-and-push` on the push/tag event), so a green PR says nothing about a new base layer.
