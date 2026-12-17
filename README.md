@@ -51,8 +51,9 @@ per repo. Lockfile refreshes run on the first Monday of the month, and so does a
 pinned in a workflow (see [Grouping](#wrangler-pinned-in-a-workflow)).
 
 Security fixes ignore all of that. Renovate documents that a `vulnerabilityAlerts` PR bypasses
-`branchConcurrentLimit`, `commitHourlyLimit`, `prConcurrentLimit`, `prHourlyLimit` and `schedule` —
-they "skip the line". The org-wide 3-day release quarantine is also nulled for them, so a fix is not
+`commitHourlyLimit`, `prConcurrentLimit`, `prHourlyLimit` and `schedule` —
+they "skip the line". (Read in the 45.39.2 source: `branchConcurrentLimit` still applies, counted
+separately for security branches, so at most 5 security branches are open at once.) The org-wide 3-day release quarantine is also nulled for them, so a fix is not
 held back by the malware-detection delay that applies to routine bumps.
 
 Two independent feeds drive that lane:
@@ -319,13 +320,14 @@ Preconditions, all three required:
 2. that workflow runs a gate that a bad dependency would actually fail;
 3. the gate is green on the default branch today, so a red PR means the update and not the backlog.
 
-**Tier A — `…:automerge`** (real test suite, green today):
+**Tier A — `…:automerge`** (real test suite, green today; didacperezescrich is the exception, see its row):
 
 | Repo | Gate | HEAD checks |
 | --- | --- | --- |
 | `mojodojo` | `make format`, `make unit-test` | 6/6 pass |
 | `torrons` | `go build`, `go vet`, `go test ./...` | 3/3 pass |
 | `fontes-antiquae` | `cargo fmt`, `clippy -D warnings`, `cargo nextest`, `cargo-deny`, release build | 5/5 pass |
+| `didacperezescrich` | lint, `astro check`, build, tests; deploy runs on push only (Tier A since 2026-08-14, its ADR-0016) | ci pass; `security` ✗ `deps · osv-scanner`, red since 2026-12-07: nothing automerges there until that finding is fixed |
 
 **Tier A-narrow — `…:automerge-ci`** (build or lint gate, no tests, green today):
 
@@ -337,7 +339,15 @@ Preconditions, all three required:
 
 Scope in Tier A: patch updates, lockfile maintenance, CI action versions and digests, and dev-only
 npm/cargo dependencies. Scope in Tier A-narrow: CI actions and dev-only npm packages only.
-Excluded from both, always: majors, 0.x minors, every security fix, and **everything docker,
+Security fixes automerge on green in Tier A only (owner decision 2026-12-17, web-blueprint
+STANDARDS §13; mechanism in `automerge.json`'s `vulnerabilityAlerts`). The forced
+`vulnerabilityAlerts` object overrides every `automerge: false` packageRule for security PRs (0.x
+minors, Actions, workflow-pinned wrangler, per-repo holds such as didacperezescrich's
+`cloudflare/wrangler-action`). The one brake left: a fix that needs a major is opened as a
+**draft** with a review request. GitHub refuses to merge a draft; marking it ready for review is
+the approval, and the next Renovate run merges it once green, so review before un-drafting.
+Tier A-narrow keeps every security fix for a human, because a build-only gate proves too little.
+Excluded from both for routine updates, always: majors, 0.x minors, and **everything docker,
 digests included** — no repo here builds its image on a `pull_request` (`mojodojo` and `casahouse`
 both gate `build-and-push` on the push/tag event), so a green PR says nothing about a new base layer.
 A wrangler version pinned in a workflow is excluded on the same grounds; see
@@ -356,7 +366,7 @@ A wrangler version pinned in a workflow is excluded on the same grounds; see
   `travelling-f1`, `javascript`, `go-mixtape-trading`, `remindf1`, `playground`, `gws`.
   (`gws` has `build.yaml`, but it triggers only on `push` to `main`.)
 
-**PR CI exists but is failing on the default branch — 9 repos.** Automerge is meaningless while the
+**PR CI exists but is failing on the default branch — 7 repos.** Automerge is meaningless while the
 baseline is red: every Renovate PR inherits the failure, so nothing merges and the red signal stops
 carrying information. These start on `…:manual` and get promoted once CI is green:
 
@@ -364,13 +374,14 @@ carrying information. These start on `…:manual` and get promoted once CI is gr
 | --- | --- | --- |
 | `casahouse` | 3 of 8 failing | lint, `tsc --noEmit`, `npm run test` → Tier A |
 | `yodidac` | 1 of 4 failing | lint, build, unit + API + API-e2e tests → Tier A |
-| `didacperezescrich` | 5 of 7 failing | lint, check, build, `npm run test` → Tier A |
 | `posteguillo_imperator` | 5 of 8 failing | `lint:tokens`, build → Tier A-narrow |
-| `tender` | 4 of 6 failing | Go lint + tests → Tier A |
 | `tablero` | 2 of 2 failing | fmt, clippy, `cargo test`, `cargo audit` → Tier A |
 | `stintlab` | 2 of 2 failing | fmt, clippy, `cargo test`, wasm build → Tier A |
 | `anomalog` | 3 of 3 failing | ruff, pytest, cargo fmt/clippy → Tier A |
 | `mcp-servers` | 1 of 1 failing | fmt, clippy, `cargo test` → Tier A |
+
+`tender` is parked (owner decision 2026-12-17) on `…:dormant`, security fixes only, until its
+PR #16 lands; it returns to `…:manual` and this table when unparked.
 
 **Excluded from the rollout entirely — 2 repos:** `Fast-F1` (a fork of an upstream project;
 managing its dependencies means diverging from upstream) and `llobrekatzen` (archived).
@@ -378,13 +389,12 @@ managing its dependencies means diverging from upstream) and `llobrekatzen` (arc
 ### Hardening that would widen the policy
 
 `platformAutomerge` is off because GitHub only offers native auto-merge when a PR is not already
-mergeable — meaning at least one required check or review. Private repos on this account cannot have
-branch protection or rulesets (the API returns *"Upgrade to GitHub Pro or make this repository
-public"*), and the five public repos have `rulesets: 0` and `Branch not protected`.
+mergeable — meaning at least one required check or review. The account is on GitHub Pro since
+2026-12-02, so private repos can have rulesets too, but the only ruleset in use ("main: no
+force-push, no deletion") requires no status check.
 
-The cheap win: the public repos (`torrons`, `tablero`, `stintlab`, `anomalog`, `mcp-servers`) can
-have a ruleset requiring the CI check on `main` for free. Add one, then flip `platformAutomerge` to
-`true` for those repos and GitHub — not Renovate — enforces the gate.
+The win: any repo can now have a ruleset requiring its CI check on `main`. Add one, then flip `platformAutomerge` to
+`true` for that repo and GitHub — not Renovate — enforces the gate.
 
 Separately, `allow_auto_merge` is `false` on every repo checked; it must be turned on before native
 auto-merge can ever be used.

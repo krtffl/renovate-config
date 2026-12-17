@@ -51,9 +51,11 @@
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
     "description": [
-      "Fast lane. Renovate documents that vulnerabilityAlerts PRs ignore branchConcurrentLimit,",
-      "commitHourlyLimit, prConcurrentLimit, prHourlyLimit and schedule, so these PRs jump the",
-      "Monday-only queue on their own. minimumReleaseAge is nulled so the 3-day quarantine that",
+      "Fast lane. Renovate documents that vulnerabilityAlerts PRs ignore commitHourlyLimit,",
+      "prConcurrentLimit, prHourlyLimit and schedule, so these PRs jump the",
+      "Monday-only queue on their own. Read in the 45.39.2 source: branchConcurrentLimit (5) still",
+      "applies, counted separately for security branches, so at most 5 are open at once.",
+      "minimumReleaseAge is nulled so the 3-day quarantine that",
       "applies to routine updates does not delay a fix. Requires GitHub Dependabot alerts to be ON",
       "for the repo and the Renovate app to hold read access to Dependabot alerts."
     ],
@@ -110,11 +112,20 @@
         "major+security -> draftPR true; patch/minor+security -> unchanged, prCreation immediate and",
         "minimumReleaseAge null; major non-security -> unchanged, dependencyDashboardApproval true.",
         "The documented alternative, $exists(vulnerabilityFixVersion), only fires on the GitHub",
-        "Dependabot path and would miss the osvVulnerabilityAlerts source this config also enables."
+        "Dependabot path and would miss the osvVulnerabilityAlerts source this config also enables.",
+        "Since 2026-12-17 this rule is the ONLY brake on security majors in Tier A (:automerge forces",
+        "vulnerabilityAlerts.automerge true). Renovate itself never checks draft status before merging:",
+        "GitHub refuses to merge a draft, so the PR waits, and marking it ready for review is the",
+        "approval — once CI is green the next Renovate run merges it. assignAutomerge keeps the",
+        "reviewer request: Renovate drops reviewers and assignees on an automerge PR unless it is set",
+        "(or the branch is red), and it is not a vulnerabilityAlerts key, so force does not erase it. Last seen working on the",
+        "hosted app on Renovate 45.20.1: casahouse #136 (i18next v26 [security], 2026-12-09) was opened",
+        "as a draft with the security-major label (version read from the PR's renovate-debug footer)."
       ],
       "matchJsonata": ["isVulnerabilityAlert = true"],
       "matchUpdateTypes": ["major"],
       "draftPR": true,
+      "assignAutomerge": true,
       "addLabels": ["security-major"],
       "reviewers": ["krtffl"]
     },
