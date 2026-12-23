@@ -3,7 +3,7 @@
 Third reading after [2026-12-10](2026-12-10-actions-minutes.md) and
 [2026-12-17](2026-12-17-actions-minutes.md). Written because December reached
 the $30 December budget (3,000 included + 5,000 bought = 8,000 minutes) and
-GitHub has refused every private-repo job since about 2026-12-19.
+GitHub has refused private-repo jobs since 2026-12-19 07:39Z.
 
 ## Method
 
@@ -11,8 +11,7 @@ Same as before, from per-job timings in the Actions API (read-only; no run was
 started). Each job is rounded up to a whole minute; Linux ×1. Jobs with zero
 steps (refused by billing) are excluded. torrons and renovate-config are public
 and free (both excluded). Scripts: `ci-minutes/scripts/collect-2026-12.py` and
-`analyze-2026-12.py` in the project files. All 22 repos the account owns were
-read, by creation day, 2026-12-01 → 2026-12-23.
+`analyze-2026-12.py` in the project files. 22 repos were read (19 had jobs), by creation day, 2026-12-01 → 2026-12-23.
 
 Cross-check: this method gives **8,169** for December. GitHub's billing page
 showed 8,357 Linux minutes, less 222 in torrons = 8,135. The two agree within
@@ -26,10 +25,10 @@ showed 8,357 Linux minutes, less 222 in torrons = 8,135. The two agree within
 | 12-08 → 12-16 | 16 | billing stop, almost nothing ran |
 | 12-17 | 2,778 | catch-up after the stop ended at 08:21Z |
 | 12-18 | 1,330 | catch-up continued |
-| 12-19 → 12-21 | 147 | Renovate (131, all on 12-19) and schedules (16), until the budget ran out on 12-21 |
+| 12-19 → 12-21 | 147 | 12-19: Renovate 131 + schedules 5, mixed with refusals until 17:09Z; 12-21: 11 min of `dynamic` jobs |
 
 **Four days (12-02, 12-04, 12-17, 12-18) used 7,310 of 8,169 minutes (89 %).**
-The other active days used 42-252 minutes each.
+The other full running days used 42-252 minutes each.
 
 ### 12-17 → 12-23, after the stop ended (4,255 min)
 
@@ -39,7 +38,8 @@ this window ran under the old habits.
 | source | min |
 | --- | ---: |
 | agent PR branches (`claude/*`) | 2,077 |
-| Renovate branches | 1,475 |
+| Renovate branches | 1,420 |
+| Dependabot branches | 55 |
 | pushes to main | 644 |
 | other PR branches | 7 |
 | schedules, dispatch, dynamic | 52 |
@@ -57,7 +57,7 @@ CI again. Renovate's default `updateNotScheduled: true` lets this happen on any
 day, not only in the Monday window. With many agent merges landing on 12-17 and
 12-18, Renovate PRs were re-tested over and over:
 
-| repo · branch | CI runs 12-17 → 12-19 |
+| repo · branch | workflow runs 12-17 → 12-19 |
 | --- | ---: |
 | mojodojo · `renovate/gomod-non-major` | 36 |
 | mojodojo · `renovate/github.com-auth0-go-auth0-3.x` | 30 |
@@ -65,8 +65,9 @@ day, not only in the Monday window. With many agent merges landing on 12-17 and
 | fontes-antiquae · `renovate/cargo-non-major` | 18 |
 | yodidac · `renovate/npm-non-major` | 16 |
 
-228 Renovate runs in three days (9 of them in public torrons, free). mojodojo alone: 103 runs, 733 minutes (its PR
-CI is test + integration + image build + security, about 7 minutes a run).
+228 Renovate runs in three days (9 of them in public torrons, free). mojodojo alone: 103 workflow runs, 733 minutes. Each rebase there starts three
+workflows (`build.yaml`, `security.yml`, `nightly.yaml`), so one rebase costs
+about 19 minutes; `gomod-non-major`'s 36 runs are 12 rebases.
 
 No repo requires any status check on main (every main ruleset is only
 no-deletion and no-force-push), so these rebases are not needed for merging. The merged tree is still
@@ -82,12 +83,14 @@ runs (448 min). Most came from one task, the ast-grep/jscpd rollout: yodidac
 until they merged at 15:24-15:31Z. Every push to a ready PR runs full CI.
 
 The same task's mojodojo PRs on 12-18 (#106-#111) show the rule working: each
-was opened as a draft and ran CI only after it was marked ready.
+was opened as a draft and ran CI only after it was marked ready. #109 and #110
+were turned back to draft and readied again, so they ran full CI twice.
 
 ## What changes before 2027-01-01
 
 1. **Renovate: rebase only when a branch conflicts** (`rebaseWhen: "conflicted"`
-   in `automerge.json`). This removes the re-test on every main merge. Cost: a
+   in both `automerge.json` and `automerge-ci.json`, which both set
+   `behind-base-branch` today). This removes the re-test on every main merge. Cost: a
    Renovate PR can merge while behind main. Main's own CI still tests the merged
    tree, as it does today. renovate-config is public, so the change costs no
    Actions minutes.
@@ -108,7 +111,7 @@ the rules were applied. The five full running days outside the bursts (12-01,
 12-03, 12-05, 12-06, 12-19) used 707 minutes, about 140 a day. At that pace a
 month is about 4,400, **over the 3,830 ceiling**. But four of those days came
 before the 12-10 savings (security scan cut by half or more), and 12-19 was 131
-minutes of Renovate rebases that the change above removes. With both, a day is
+minutes of Renovate runs, mostly rebases, that the change above removes. With both, a day is
 roughly 80-110 minutes, or 2,500-3,400 a month. So the $5 plan holds only with
 the Renovate change, drafts actually used, and no day like 12-17 (2,778 minutes,
 most of a month's budget).
