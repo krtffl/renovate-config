@@ -266,13 +266,9 @@ if every upgrade does, so inside `github actions` the rule would have stopped th
 automerging while its own monthly schedule was ignored.
 
 Read from Renovate's source, not measured: the schedule only gates *opening* that PR — once open
-it is still updated off-schedule (`updateNotScheduled` defaults to `true`) when a new version
-lands, each a CI run, so the monthly cadence caps the cost only if the PR is merged promptly.
-Since 2026-12-23 neither automerge tier rebases a PR just because `main` moved ahead of it
-(`rebaseWhen: conflicted`): that re-ran full CI on every open Renovate PR after every merge, 228
-runs in 12-17 → 12-19 ([baseline](docs/baselines/2026-12-23-actions-minutes.md)). No repo
-requires a branch to be up to date, and main re-tests the merged tree, so the rebase bought
-nothing. The rule also has no
+it is still updated off-schedule (`updateNotScheduled` defaults to `true`) and, in both automerge
+tiers, rebased only when it conflicts (`rebaseWhen: conflicted`, see below), each a CI run, so the
+monthly cadence caps the cost only if the PR is merged promptly. The rule also has no
 `matchUpdateTypes`, so it matches a wrangler major too: same group name, schedule and
 no-automerge, in a PR of its own (`renovate/major-wrangler-workflow-pin` on Renovate `44.132.2`).
 
@@ -315,6 +311,14 @@ assigned per repo rather than globally.
 
 `ignoreTests` is `false` everywhere and must stay that way. Setting it to `true` is the one switch
 that turns "no CI" from "stalls" into "merges blind".
+
+Both automerge tiers rebase a PR only when it conflicts (`rebaseWhen: conflicted`, as `manual`
+and `dormant` already did). With `behind-base-branch`, every merge to `main` rebased every open
+Renovate PR and ran its full CI again: 228 workflow runs in 12-17 → 12-19, 1,420 minutes
+([baseline](docs/baselines/2026-12-23-actions-minutes.md)). No repo requires an up-to-date
+branch, so a behind PR still merges. The rebase only re-tested each PR against the newest `main`
+before merging; now main CI, which re-tests the merged tree, catches an interaction between two
+updates after the merge instead.
 
 ### Repos that MAY automerge
 
