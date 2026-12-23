@@ -266,9 +266,13 @@ if every upgrade does, so inside `github actions` the rule would have stopped th
 automerging while its own monthly schedule was ignored.
 
 Read from Renovate's source, not measured: the schedule only gates *opening* that PR — once open
-it is still updated off-schedule (`updateNotScheduled` defaults to `true`) and, in both automerge
-tiers, rebased whenever `main` moves ahead of it (`rebaseWhen: behind-base-branch`), each a CI
-run, so the monthly cadence caps the cost only if the PR is merged promptly. The rule also has no
+it is still updated off-schedule (`updateNotScheduled` defaults to `true`) when a new version
+lands, each a CI run, so the monthly cadence caps the cost only if the PR is merged promptly.
+Since 2026-12-23 neither automerge tier rebases a PR just because `main` moved ahead of it
+(`rebaseWhen: conflicted`): that re-ran full CI on every open Renovate PR after every merge, 228
+runs in 12-17 → 12-19 ([baseline](docs/baselines/2026-12-23-actions-minutes.md)). No repo
+requires a branch to be up to date, and main re-tests the merged tree, so the rebase bought
+nothing. The rule also has no
 `matchUpdateTypes`, so it matches a wrangler major too: same group name, schedule and
 no-automerge, in a PR of its own (`renovate/major-wrangler-workflow-pin` on Renovate `44.132.2`).
 

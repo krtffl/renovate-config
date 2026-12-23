@@ -19,7 +19,7 @@
   "platformAutomerge": false,
   "ignoreTests": false,
   "automergeSchedule": ["* 4-9 * * 1-5"],
-  "rebaseWhen": "behind-base-branch",
+  "rebaseWhen": "conflicted",
 
   "lockFileMaintenance": {
     "automerge": true
